@@ -123,10 +123,13 @@ await test('Settings supports multiple weekdays for one dealership', () => {
   assert.ok(html.includes('value="5" checked'))
 })
 await test('HTML escaping covers markup and quotes', () => assert.equal(m.esc(`<a x='\"'>&`), '&lt;a x=&#39;&quot;&#39;&gt;&amp;'))
-await test('CSV export escapes punctuation and includes monthly total', () => {
+await test('CSV export groups visits by dealership and names the selected month', () => {
   m.state.history = [
     { work_date:'2026-09-01', dealership:'Toyota, West', cars:10, rate_snapshot:12 },
     { work_date:'2026-09-02', dealership:'Bob "Honda"', cars:5, rate_snapshot:15 },
+    { work_date:'2026-09-03', dealership:'Toyota, West', cars:1, rate_snapshot:2.25 },
+    { work_date:'2026-09-04', dealership:'Toyota, West', cars:0, rate_snapshot:12 },
+    { work_date:'2026-10-01', dealership:'Toyota, West', cars:10, rate_snapshot:12 },
   ]
   let blobText = ''
   let download = ''
@@ -136,10 +139,21 @@ await test('CSV export escapes punctuation and includes monthly total', () => {
   globalThis.document = { createElement:() => link, body:{ appendChild() {} } }
   globalThis.alert = () => { throw new Error('unexpected alert') }
   m.exportMonthCsv('2026-09')
-  assert.ok(blobText.includes('"Toyota, West"'))
-  assert.ok(blobText.includes('"Bob ""Honda"""'))
-  assert.ok(blobText.includes('MONTH TOTAL,,15,,195.00'))
-  assert.equal(download, 'car-wash-2026-09.csv')
+  assert.deepEqual(blobText.slice(1).split('\r\n'), [
+    'BILL FOR,"Bob ""Honda""",,,',
+    'Date,Description,Quantity,Price,Amount',
+    '2026-09-02,Washed 5 cars,5,15.00,75.00',
+    'TOTAL,,5,,75.00',
+    ',,,,',
+    'BILL FOR,"Toyota, West",,,',
+    'Date,Description,Quantity,Price,Amount',
+    '2026-09-01,Washed 10 cars,10,12.00,120.00',
+    '2026-09-03,Washed 1 car,1,2.25,2.25',
+    'TOTAL,,11,,122.25',
+    ',,,,',
+    'MONTH TOTAL,,16,,197.25',
+  ])
+  assert.equal(download, 'September 2026.csv')
 })
 
 const schema = await fs.readFile(path.join(root, 'supabase.sql'), 'utf8')

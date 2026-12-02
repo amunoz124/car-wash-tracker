@@ -35,7 +35,7 @@ A private, mobile-first Vite + Supabase web app for recurring dealership car-was
 - Automatic new month when the calendar month changes
 - Monthly earnings chart
 - Monthly totals broken down by dealership
-- One-click monthly CSV export with date, dealership, cars, rate, and amount
+- One-click monthly CSV export with itemized visits and totals by dealership
 - Daily and monthly history
 - Edit previous work days, including car counts, rates, missing dealerships, and incorrect entries
 - Historical rate snapshots, so future rate changes do not rewrite old totals
@@ -110,7 +110,7 @@ The Supabase publishable key is expected to be present in browser code. Do not p
 Open **Monthly** to see each dealership's total cars, work days, and earnings for the selected calendar month.
 
 ### CSV export
-On the **Monthly** screen, choose the month and tap **Export CSV**. The downloaded file is named like `car-wash-2026-09.csv` and contains one row per recorded dealership visit plus a monthly total row.
+On the **Monthly** screen, choose the month and tap **Export CSV**. The downloaded file is named like `November 2026.csv`. Each dealership has a billing section with visit dates, descriptions, car counts, prices per car, amounts, and a subtotal. The last row gives the monthly grand total.
 
 ### Correct a previous day
 Open **History -> Daily History**, expand a previous work day, and tap **Edit This Day**. You can correct the dealership name, number of cars, or rate; add a dealership you forgot; or remove an incorrect entry. Saving immediately updates the history, monthly dashboard, dealership totals, and future CSV exports.

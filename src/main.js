@@ -238,39 +238,49 @@ function dealershipTotals(entries) {
 
 function csvCell(value) {
   const text = String(value ?? '')
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
 function exportMonthCsv(key) {
   const entries = entriesForMonth(key)
     .filter(e => Number(e.cars || 0) > 0)
-    .sort((a,b) => a.work_date.localeCompare(b.work_date) || String(a.dealership).localeCompare(String(b.dealership)))
+    .sort((a,b) => a.work_date.localeCompare(b.work_date))
 
   if (!entries.length) {
     alert('There are no recorded entries to export for this month.')
     return
   }
 
-  const lines = [
-    ['Date','Dealership','Cars','Rate Per Car','Amount'].map(csvCell).join(','),
-    ...entries.map(e => [
-      e.work_date,
-      e.dealership,
-      Number(e.cars || 0),
-      Number(e.rate_snapshot || 0).toFixed(2),
-      (Number(e.cars || 0) * Number(e.rate_snapshot || 0)).toFixed(2),
-    ].map(csvCell).join(','))
-  ]
+  const visitsByDealership = new Map()
+  for (const entry of entries) {
+    const name = String(entry.dealership || 'Unknown Dealership')
+    if (!visitsByDealership.has(name)) visitsByDealership.set(name, [])
+    visitsByDealership.get(name).push(entry)
+  }
 
+  const rows = []
+  const dealershipNames = [...visitsByDealership.keys()].sort((a,b) => a.localeCompare(b))
+  for (const name of dealershipNames) {
+    const visits = visitsByDealership.get(name)
+    rows.push(['BILL FOR', name, '', '', ''], ['Date', 'Description', 'Quantity', 'Price', 'Amount'])
+    for (const visit of visits) {
+      const cars = Number(visit.cars)
+      const price = Number(visit.rate_snapshot || 0)
+      rows.push([visit.work_date, `Washed ${cars} ${cars === 1 ? 'car' : 'cars'}`, cars, price.toFixed(2), (cars * price).toFixed(2)])
+    }
+    const subtotal = sumEntries(visits)
+    rows.push(['TOTAL', '', subtotal.cars, '', subtotal.total.toFixed(2)], ['', '', '', '', ''])
+  }
   const totals = sumEntries(entries)
-  lines.push('')
-  lines.push(['MONTH TOTAL','',totals.cars,'',totals.total.toFixed(2)].map(csvCell).join(','))
+  rows.push(['MONTH TOTAL', '', totals.cars, '', totals.total.toFixed(2)])
 
-  const blob = new Blob([`﻿${lines.join('\n')}`], { type:'text/csv;charset=utf-8' })
+  const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n')
+  const blob = new Blob([`\uFEFF${csv}`], { type:'text/csv;charset=utf-8' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `car-wash-${key}.csv`
+  const monthLabel = monthDateFromKey(key).toLocaleDateString('en-US', { month:'long', year:'numeric' })
+  link.download = `${monthLabel}.csv`
   document.body.appendChild(link)
   link.click()
   link.remove()
